@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Jarvis Agent">
+  <rect width="1200" height="320" fill="#000000"/>
+  <g fill="none" stroke="#ffffff">
+    <circle cx="985" cy="160" r="92" stroke-width="1.5" opacity=".28"/>
+    <circle cx="985" cy="160" r="68" stroke-width="2" stroke-dasharray="42 18" opacity=".65"/>
+    <circle cx="985" cy="160" r="42" stroke-width="1.5" opacity=".45"/>
+    <circle cx="985" cy="160" r="18" fill="#000000" stroke-width="2"/>
+  </g>
+  <circle cx="985" cy="160" r="6" fill="#ffffff"/>
+  <rect x="72" y="68" width="54" height="4" fill="#ffffff"/>
+  <text x="72" y="132" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="700" fill="#ffffff">Jarvis Agent</text>
+  <text x="74" y="174" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#a3a3a3">A small, tool-using personal agent in Python</text>
+  <text x="74" y="220" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="17" letter-spacing="2" fill="#ffffff">TOOLS  ·  MEMORY  ·  TASKS  ·  PLANNING</text>
+  <text x="74" y="260" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#737373">No API key required — runs fully offline</text>
+</svg>

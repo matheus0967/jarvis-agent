@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jarvis-agent"
+version = "0.1.0"
+description = "A small, tool-using personal agent in Python — calculator, tasks, memory and planning, with no API key required."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Matheus Garcia" }]
+keywords = ["ai-agent", "automation", "python", "llm", "tools"]
+
+[project.scripts]
+jarvis-agent = "jarvis_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

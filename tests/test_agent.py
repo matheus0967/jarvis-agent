@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from jarvis_agent import JarvisAgent
-from jarvis_agent.tools import CalculatorTool
+from jarvis_agent.tools import CalculatorTool, TodoTool
 
 
 class CalculatorTest(unittest.TestCase):
@@ -15,6 +15,36 @@ class CalculatorTest(unittest.TestCase):
 
     def test_rejects_code(self):
         self.assertIn("could not calculate", CalculatorTool().run("__import__('os')"))
+
+    def test_overflow_does_not_crash(self):
+        # 1e308 * 10 is inf; int(inf) used to raise OverflowError.
+        self.assertIn("could not calculate", CalculatorTool().run("1e308 * 10"))
+        self.assertIn("could not calculate", CalculatorTool().run("10 ** 400"))
+
+    def test_division_by_zero(self):
+        self.assertIn("could not calculate", CalculatorTool().run("1 / 0"))
+
+
+class TodoTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.todo = TodoTool(storage_path=Path(self.tmp.name) / "todos.json")
+        self.todo.add("first")
+        self.todo.add("second")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_complete_zero_does_not_complete_last_task(self):
+        # Regression: "complete task 0" became index -1 and completed
+        # the last task instead of reporting an invalid number.
+        self.assertIn("task number", self.todo.complete("0"))
+        self.assertNotIn("[x]", self.todo.list())
+
+    def test_complete_out_of_range(self):
+        self.assertIn("task number", self.todo.complete("3"))
+        self.assertIn("task number", self.todo.complete("-1"))
+        self.assertNotIn("[x]", self.todo.list())
 
 
 class AgentTest(unittest.TestCase):

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import json
+import math
 import operator
 from datetime import datetime
 from pathlib import Path
@@ -44,6 +45,8 @@ def _evaluate(node: ast.AST) -> float:
     if isinstance(node, ast.Expression):
         return _evaluate(node.body)
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        if isinstance(node.value, bool):  # bool is an int subclass; reject True/False
+            raise ValueError("unsupported expression")
         return float(node.value)
     if isinstance(node, ast.BinOp) and type(node.op) in _OPERATORS:
         return _OPERATORS[type(node.op)](_evaluate(node.left), _evaluate(node.right))
@@ -62,7 +65,9 @@ class CalculatorTool(Tool):
             return "Give me an expression, for example: calculate 15 * (3 + 2)"
         try:
             result = _evaluate(ast.parse(expression, mode="eval"))
-        except (SyntaxError, ValueError, ZeroDivisionError):
+        except (SyntaxError, ValueError, ZeroDivisionError, OverflowError):
+            return f"I could not calculate '{argument.strip()}'."
+        if not math.isfinite(result):  # e.g. 1e308 * 10 -> inf, which crashed int()
             return f"I could not calculate '{argument.strip()}'."
         if result == int(result):
             result = int(result)
@@ -116,10 +121,15 @@ class TodoTool(Tool):
     def complete(self, argument: str) -> str:
         tasks = self._load()
         try:
-            index = int(argument.strip()) - 1
-            tasks[index]["done"] = True
-        except (ValueError, IndexError):
+            number = int(argument.strip())
+        except ValueError:
             return "Tell me the task number, for example: complete task 1"
+        # Validate the range explicitly: number 0 used to become index -1
+        # and silently complete the LAST task instead of failing.
+        if not 1 <= number <= len(tasks):
+            return "Tell me the task number, for example: complete task 1"
+        index = number - 1
+        tasks[index]["done"] = True
         self._save(tasks)
         return f"Done: {tasks[index]['title']}"
 

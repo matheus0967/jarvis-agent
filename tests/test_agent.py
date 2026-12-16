@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from jarvis_agent import JarvisAgent
-from jarvis_agent.tools import CalculatorTool, TodoTool
+from jarvis_agent.tools import CalculatorTool, NotesTool, TodoTool
 
 
 class CalculatorTest(unittest.TestCase):
@@ -20,6 +20,11 @@ class CalculatorTest(unittest.TestCase):
         # 1e308 * 10 is inf; int(inf) used to raise OverflowError.
         self.assertIn("could not calculate", CalculatorTool().run("1e308 * 10"))
         self.assertIn("could not calculate", CalculatorTool().run("10 ** 400"))
+
+    def test_complex_result_does_not_crash(self):
+        # (-1) ** 0.5 is complex; math.isfinite(complex) raised TypeError.
+        self.assertIn("could not calculate", CalculatorTool().run("(-1) ** 0.5"))
+        self.assertIn("could not calculate", CalculatorTool().run("(-8) ** (1/3)"))
 
     def test_division_by_zero(self):
         self.assertIn("could not calculate", CalculatorTool().run("1 / 0"))
@@ -45,6 +50,41 @@ class TodoTest(unittest.TestCase):
         self.assertIn("task number", self.todo.complete("3"))
         self.assertIn("task number", self.todo.complete("-1"))
         self.assertNotIn("[x]", self.todo.list())
+
+
+class CorruptStorageTest(unittest.TestCase):
+    """Valid JSON with the wrong shape must not crash the tools."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_todo_wrong_shape_json(self):
+        for content in ('{"a": 1}', '"hello"', '["x"]', "[{}]", "42"):
+            path = self.dir / "todos.json"
+            path.write_text(content, encoding="utf-8")
+            todo = TodoTool(storage_path=path)
+            self.assertIn("empty", todo.list(), content)
+            self.assertIn("Added task 1", todo.add("new"), content)
+            self.assertIn("Done: new", todo.complete("1"), content)
+
+    def test_todo_keeps_well_formed_tasks(self):
+        path = self.dir / "todos.json"
+        path.write_text('[{"title": "keep", "done": true}, {"bad": 1}, "x"]',
+                        encoding="utf-8")
+        self.assertEqual(TodoTool(storage_path=path).list(), "1. [x] keep")
+
+    def test_notes_wrong_shape_json(self):
+        for content in ('{"a": 1}', '"hello"', "[{}]", "42"):
+            path = self.dir / "notes.json"
+            path.write_text(content, encoding="utf-8")
+            notes = NotesTool(storage_path=path)
+            self.assertIn("no notes", notes.search("x"), content)
+            self.assertIn("Saved", notes.remember("hi"), content)
+            self.assertIn("hi", notes.search("hi"), content)
 
 
 class AgentTest(unittest.TestCase):

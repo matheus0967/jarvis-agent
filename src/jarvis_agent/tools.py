@@ -67,7 +67,9 @@ class CalculatorTool(Tool):
             result = _evaluate(ast.parse(expression, mode="eval"))
         except (SyntaxError, ValueError, ZeroDivisionError, OverflowError):
             return f"I could not calculate '{argument.strip()}'."
-        if not math.isfinite(result):  # e.g. 1e308 * 10 -> inf, which crashed int()
+        # Reject non-real results too: (-1) ** 0.5 is complex, and
+        # math.isfinite(complex) raises TypeError instead of answering.
+        if isinstance(result, complex) or not math.isfinite(result):
             return f"I could not calculate '{argument.strip()}'."
         if result == int(result):
             result = int(result)
@@ -89,9 +91,18 @@ class TodoTool(Tool):
         if not self.storage_path.exists():
             return []
         try:
-            return json.loads(self.storage_path.read_text(encoding="utf-8"))
+            data = json.loads(self.storage_path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             return []
+        # Valid JSON with the wrong shape (hand-edited file, older version)
+        # used to crash list/add/complete; keep only well-formed tasks.
+        if not isinstance(data, list):
+            return []
+        return [
+            {"title": task["title"], "done": bool(task.get("done", False))}
+            for task in data
+            if isinstance(task, dict) and isinstance(task.get("title"), str)
+        ]
 
     def _save(self, tasks: list[dict]) -> None:
         self.storage_path.parent.mkdir(parents=True, exist_ok=True)
@@ -152,9 +163,12 @@ class NotesTool(Tool):
         if not self.storage_path.exists():
             return []
         try:
-            return json.loads(self.storage_path.read_text(encoding="utf-8"))
+            data = json.loads(self.storage_path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             return []
+        if not isinstance(data, list):
+            return []
+        return [note for note in data if isinstance(note, str)]
 
     def _save(self, notes: list[str]) -> None:
         self.storage_path.parent.mkdir(parents=True, exist_ok=True)
